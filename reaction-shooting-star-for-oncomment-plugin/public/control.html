@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reaction Shooting Star - Control &amp; Debug</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0f1320;
+      --panel: #171d2f;
+      --border: #2a3350;
+      --text: #e9eefc;
+      --muted: #98a4c7;
+      --accent: #ffd966;
+      --accent-2: #7cc4ff;
+      --ok: #5be09d;
+      --warn: #ff9c7a;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 24px;
+      font-family: "Segoe UI", "Yu Gothic UI", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      display: grid;
+      gap: 16px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.45rem;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    h2 {
+      margin: 0 0 12px;
+      font-size: 1.05rem;
+      color: var(--accent-2);
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-top: 4px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+    }
+
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    button {
+      background: #253052;
+      color: var(--text);
+      border: 1px solid #3c4b7a;
+      border-radius: 8px;
+      padding: 9px 14px;
+      font-size: 0.92rem;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #303f6b;
+    }
+
+    button.primary {
+      background: #463a15;
+      border-color: var(--accent);
+      color: #fff6d1;
+      font-weight: 600;
+    }
+
+    button.primary:hover {
+      background: #5b4b1b;
+    }
+
+    code, pre {
+      font-family: Consolas, "Cascadia Code", monospace;
+    }
+
+    .url-box {
+      flex: 1;
+      min-width: 260px;
+      background: #0b0e18;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 10px;
+      color: var(--accent);
+      font-size: 0.9rem;
+      overflow-x: auto;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+    }
+
+    .stat {
+      background: #0b0e18;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+
+    .stat-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .stat-value {
+      font-size: 1.25rem;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+
+    .badge.ok {
+      background: rgba(91, 224, 157, 0.16);
+      color: var(--ok);
+    }
+
+    .badge.warn {
+      background: rgba(255, 156, 122, 0.16);
+      color: var(--warn);
+    }
+
+    .note {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+
+    pre.json-view {
+      margin: 0;
+      padding: 12px;
+      background: #0b0e18;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      max-height: 300px;
+      overflow: auto;
+      font-size: 0.82rem;
+      color: #d6e2ff;
+    }
+
+    .log-list {
+      display: grid;
+      gap: 6px;
+      max-height: 340px;
+      overflow: auto;
+    }
+
+    .log-item {
+      background: #0b0e18;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 0.84rem;
+    }
+
+    .log-meta {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      color: var(--muted);
+      font-size: 0.78rem;
+      margin-bottom: 2px;
+    }
+
+    .log-details {
+      margin-top: 4px;
+      font-size: 0.78rem;
+      color: #a9b8df;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+
+    #toast {
+      min-height: 1.4em;
+      font-size: 0.88rem;
+      color: var(--ok);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>★ Reaction Shooting Star for OneComme</h1>
+      <div class="subtitle">
+        テスト発射・config.json 再読込・受信イベント確認用コントロール画面（将来的に設定編集UIへ拡張予定）
+      </div>
+    </header>
+
+    <section class="card">
+      <h2>1. OBS ブラウザソース URL</h2>
+      <div class="row">
+        <code id="overlay-url" class="url-box">Loading...</code>
+        <button id="btn-copy-url">URLをコピー</button>
+        <a id="link-open-overlay" href="/overlay.html" target="_blank" rel="noopener">
+          <button type="button">別タブでプレビュー</button>
+        </a>
+      </div>
+      <div class="note">
+        OBSの「ブラウザ」ソースに上記URLを設定してください（幅1920 x 高さ1080 推奨、背景は透過されます）。
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>2. テスト発射 &amp; config.json 再読込</h2>
+      <div class="row">
+        <button id="btn-test-one" class="primary">★ 流星を1本テスト発射</button>
+        <button id="btn-test-three">★★★ 3本テスト発射</button>
+        <button id="btn-reload-config">config.json を再読込</button>
+      </div>
+      <div id="toast" class="note"></div>
+    </section>
+
+    <section class="card">
+      <h2>3. 稼働ステータス</h2>
+      <div class="stats-grid">
+        <div class="stat">
+          <div class="stat-label">接続中のオーバーレイ数</div>
+          <div id="stat-clients" class="stat-value">-</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">発射した流星数</div>
+          <div id="stat-launched" class="stat-value">-</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">制限でスキップ</div>
+          <div id="stat-limited" class="stat-value">-</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">config.json 状態</div>
+          <div id="stat-config-status" class="stat-value">-</div>
+        </div>
+      </div>
+      <div id="config-path-line" class="note"></div>
+    </section>
+
+    <section class="card">
+      <h2>4. 現在の設定 (config.json 読み込み結果)</h2>
+      <div class="note" style="margin-top: 0; margin-bottom: 10px;">
+        現在は <code>config.json</code> を直接編集し、上の「config.json を再読込」ボタンで反映します。（将来のアップデートでブラウザ上の編集UIを追加予定）
+      </div>
+      <pre id="config-json" class="json-view">Loading...</pre>
+    </section>
+
+    <section class="card">
+      <div class="row" style="justify-content: space-between; margin-bottom: 10px;">
+        <h2 style="margin: 0;">5. 受信イベントログ（最新）</h2>
+        <div class="row">
+          <button id="btn-refresh-logs">ログ更新</button>
+          <button id="btn-clear-logs">ログクリア</button>
+        </div>
+      </div>
+      <div id="log-list" class="log-list"></div>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const overlayUrlEl = document.getElementById('overlay-url');
+      const toastEl = document.getElementById('toast');
+      const statClientsEl = document.getElementById('stat-clients');
+      const statLaunchedEl = document.getElementById('stat-launched');
+      const statLimitedEl = document.getElementById('stat-limited');
+      const statConfigEl = document.getElementById('stat-config-status');
+      const configPathLineEl = document.getElementById('config-path-line');
+      const configJsonEl = document.getElementById('config-json');
+      const logListEl = document.getElementById('log-list');
+
+      function showToast(message, isWarn) {
+        toastEl.textContent = message;
+        toastEl.style.color = isWarn ? 'var(--warn)' : 'var(--ok)';
+      }
+
+      async function fetchJson(url, options) {
+        const res = await fetch(url, options);
+        return res.json();
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;');
+      }
+
+      async function refreshStatus() {
+        try {
+          const status = await fetchJson('/api/status');
+          overlayUrlEl.textContent = status.server.overlayUrl;
+          statClientsEl.textContent = String(status.clients);
+          statLaunchedEl.textContent = String(status.stats.launchedStars);
+          statLimitedEl.textContent = String(status.stats.rateLimitedStars);
+
+          if (status.config.error) {
+            statConfigEl.innerHTML = '<span class="badge warn">Fallback</span>';
+            configPathLineEl.textContent = `警告: ${status.config.error} (${status.config.path})`;
+          } else {
+            statConfigEl.innerHTML = '<span class="badge ok">OK</span>';
+            configPathLineEl.textContent = `読み込み元: ${status.config.path}`;
+          }
+        } catch (err) {
+          showToast(`ステータス取得エラー: ${err.message}`, true);
+        }
+      }
+
+      async function refreshConfig() {
+        try {
+          const data = await fetchJson('/api/config');
+          configJsonEl.textContent = JSON.stringify(data.config, null, 2);
+        } catch (err) {
+          configJsonEl.textContent = `読み込み失敗: ${err.message}`;
+        }
+      }
+
+      async function refreshLogs() {
+        try {
+          const data = await fetchJson('/api/logs');
+          const logs = data.logs || [];
+          if (logs.length === 0) {
+            logListEl.innerHTML = '<div class="note">まだイベントログはありません。</div>';
+            return;
+          }
+
+          logListEl.innerHTML = logs
+            .map((entry) => {
+              const detailsHtml = entry.details
+                ? `<div class="log-details">${escapeHtml(JSON.stringify(entry.details))}</div>`
+                : '';
+              return `
+                <div class="log-item">
+                  <div class="log-meta">
+                    <span>${escapeHtml(entry.time)}</span>
+                    <span class="badge ok">${escapeHtml(entry.category)}</span>
+                  </div>
+                  <div>${escapeHtml(entry.summary)}</div>
+                  ${detailsHtml}
+                </div>
+              `;
+            })
+            .join('');
+        } catch (err) {
+          logListEl.innerHTML = `<div class="note">ログ取得失敗: ${escapeHtml(err.message)}</div>`;
+        }
+      }
+
+      document.getElementById('btn-copy-url').addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(overlayUrlEl.textContent);
+          showToast('OBSブラウザソース用URLをコピーしました。');
+        } catch (err) {
+          showToast('コピーに失敗しました。手動で選択してコピーしてください。', true);
+        }
+      });
+
+      document.getElementById('btn-test-one').addEventListener('click', async () => {
+        const res = await fetchJson('/api/trigger', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ count: 1, test: true, source: 'control-ui' }),
+        });
+        showToast(res.ok ? `流星を1本発射しました (接続OBS: ${res.clients})` : `発射失敗: ${res.error}`, !res.ok);
+        refreshStatus();
+        refreshLogs();
+      });
+
+      document.getElementById('btn-test-three').addEventListener('click', async () => {
+        const res = await fetchJson('/api/trigger', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ count: 3, test: true, source: 'control-ui' }),
+        });
+        showToast(res.ok ? `流星を3本発射しました (接続OBS: ${res.clients})` : `発射失敗: ${res.error}`, !res.ok);
+        refreshStatus();
+        refreshLogs();
+      });
+
+      document.getElementById('btn-reload-config').addEventListener('click', async () => {
+        const res = await fetchJson('/api/reload-config', { method: 'POST' });
+        if (res.error) {
+          showToast(`config.json の構文エラーによりデフォルト設定で動作中: ${res.error}`, true);
+        } else if (res.restartRequired) {
+          showToast('config.json を再読込しました（port/host変更の反映にはわんコメ再起動が必要です）。', true);
+        } else {
+          showToast('config.json を再読込し、接続中のOBSオーバーレイへ反映しました。');
+        }
+        refreshStatus();
+        refreshConfig();
+        refreshLogs();
+      });
+
+      document.getElementById('btn-refresh-logs').addEventListener('click', refreshLogs);
+
+      document.getElementById('btn-clear-logs').addEventListener('click', async () => {
+        await fetchJson('/api/logs/clear', { method: 'POST' });
+        refreshLogs();
+      });
+
+      refreshStatus();
+      refreshConfig();
+      refreshLogs();
+      setInterval(() => {
+        refreshStatus();
+        refreshLogs();
+      }, 3000);
+    })();
+  </script>
+</body>
+</html>

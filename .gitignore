@@ -1,0 +1,21 @@
+# OS generated files
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Node.js / logs
+node_modules/
+npm-debug.log*
+*.log
+
+# Editor / IDE settings
+.vscode/
+.idea/
+*.swp
+*~
+
+# Local environment / temporary files
+.env
+.env.local
+*.tmp
+*.bak

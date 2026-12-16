@@ -1,0 +1,301 @@
+{
+  /*
+   * ==========================================================================
+   * Reaction Shooting Star for OneComme - Configuration File (config.json)
+   * リアクション流星エフェクト わんコメプラグイン 設定ファイル
+   * ==========================================================================
+   * [JA]
+   * このファイルはコメント付きJSON (JSONC) として読み込まれます。
+   * "//" や "/* ... *\/" でコメントを書くことができます。
+   * 編集後は、コントロール画面の「config.jsonを再読込」ボタンを押すか、
+   * わんコメを再起動すると反映されます。
+   * (将来のアップデートで、このファイルをブラウザUIから編集できる機能を追加予定です)
+   *
+   * [EN]
+   * This file is parsed as JSON with Comments (JSONC).
+   * You can safely use "//" and "/* ... *\/" comments.
+   * After editing, click "Reload config.json" in the control page or restart OneComme.
+   * (A settings editor UI for this file is planned for a future update.)
+   */
+
+  // --------------------------------------------------------------------------
+  // 1. Local Overlay / Control Server
+  // ローカルオーバーレイ・コントロール画面サーバー設定
+  // --------------------------------------------------------------------------
+  "server": {
+    // [JA] バインドするホスト。通常はローカル専用の "127.0.0.1" のままでOKです。
+    // [EN] Host address to bind. Keep "127.0.0.1" for local-only access.
+    "host": "127.0.0.1",
+
+    // [JA] OBSブラウザソース・コントロール画面用のポート番号。
+    //      他のアプリと競合する場合は別の空きポートに変更してください。
+    //      変更した場合は、わんコメの再起動（またはプラグインのOFF→ON）が必要です。
+    // [EN] Port number for the OBS browser source and control dashboard.
+    //      Change this if another app uses the same port (requires plugin reload/restart).
+    "port": 18391
+  },
+
+  // --------------------------------------------------------------------------
+  // 2. Triggers (What events launch shooting stars)
+  // トリガー設定（何に反応して流星を流すか）
+  // --------------------------------------------------------------------------
+  "triggers": {
+    // [JA] わんコメのリアクションイベント (YouTubeリアクション / ニコ生エモーション / POST /api/reactions)
+    // [EN] OneComme "reactions" events (YouTube reactions, Niconico emotions, POST /api/reactions)
+    "reactions": {
+      // [JA] リアクションに反応するか (true: 有効 / false: 無効)
+      // [EN] Enable reaction triggers (true: enabled / false: disabled)
+      "enabled": true,
+
+      // [JA] 反応を許可するサービス名のリスト。空配列 [] の場合は全サービスに反応します。
+      //      例: ["youtube", "niconama", "x", "instagram"]
+      // [EN] Whitelist of service names. Empty array [] means all services are allowed.
+      //      Example: ["youtube", "niconama", "x", "instagram"]
+      "allowServices": [],
+
+      // [JA] 反応を除外するサービス名のリスト。
+      // [EN] Blacklist of service names to ignore.
+      "denyServices": [],
+
+      // [JA] 反応を許可するリアクションキー（絵文字や識別子）のリスト。
+      //      空配列 [] の場合はすべてのリアクションに反応します。
+      // [EN] Whitelist of reaction keys/emojis. Empty array [] allows all reaction keys.
+      "allowKeys": [],
+
+      // [JA] 反応を除外するリアクションキーのリスト。
+      // [EN] Blacklist of reaction keys/emojis to ignore.
+      "denyKeys": [],
+
+      // [JA] リアクションの value（個数・重み）に応じて複数本流すか。
+      //      false にすると、1イベントにつき常に1本だけ流れます。
+      // [EN] If true, uses the reaction's numeric "value" as the star count (capped by maxStarsPerEvent).
+      //      If false, always launches 1 star per event.
+      "useValueAsCount": true,
+
+      // [JA] 1回のリアクションイベントで発射する流星の最大本数。
+      // [EN] Maximum number of stars launched from a single reaction event.
+      "maxStarsPerEvent": 3
+    },
+
+    // [JA] 通常コメント内の特定マーク・キーワードによる発火（デフォルトは無効）
+    //      ※他サービスからの❤コメントなどにも反応させたい場合は enabled を true にしてください。
+    // [EN] Trigger from normal chat comments containing specific symbols/keywords (disabled by default).
+    //      Set enabled to true if you want comments like "❤" to also launch stars.
+    "comments": {
+      // [JA] コメントからの発火を有効にするか (true: 有効 / false: 無効)
+      // [EN] Enable comment triggers (true: enabled / false: disabled)
+      "enabled": false,
+
+      // [JA] 反応を許可するサービス名。空配列 [] なら全サービス対象。
+      // [EN] Whitelist of service names for comments. Empty array [] means all services.
+      "allowServices": [],
+
+      // [JA] 反応を除外するサービス名。
+      // [EN] Blacklist of service names for comments.
+      "denyServices": [],
+
+      // [JA] true: コメント全体が keywords のいずれかと完全一致した時だけ反応
+      //      false: コメントの一部に keywords が含まれていれば反応
+      // [EN] true: trigger only when the trimmed comment exactly matches one of keywords
+      //      false: trigger when the comment contains any of keywords
+      "exactMatchOnly": false,
+
+      // [JA] 反応させる記号・絵文字・キーワード一覧
+      // [EN] Symbols, emojis, or keywords that trigger a shooting star
+      "keywords": [
+        "❤",
+        "❤️",
+        "💖",
+        "💗",
+        "🌟",
+        "⭐"
+      ]
+    },
+
+    // [JA] 外部システムや自作プラグインからの直接トリガーAPI
+    //      - わんコメ経由: POST http://localhost:11180/api/plugins/com.reaction-shooting-star.plugin
+    //      - 直接サーバー: POST http://127.0.0.1:18391/api/trigger
+    // [EN] Direct trigger API for external tools or custom plugins
+    //      - Via OneComme: POST http://localhost:11180/api/plugins/com.reaction-shooting-star.plugin
+    //      - Direct server: POST http://127.0.0.1:18391/api/trigger
+    "externalApi": {
+      // [JA] 外部トリガーAPIを有効にするか
+      // [EN] Enable external trigger API
+      "enabled": true,
+
+      // [JA] 1回のAPIリクエストで許可する最大本数
+      // [EN] Maximum number of stars allowed in a single API call
+      "maxStarsPerRequest": 5
+    }
+  },
+
+  // --------------------------------------------------------------------------
+  // 3. Rate & Count Limits (Protection against spam / bursts)
+  // 個数制限・連打対策設定（OBS負荷軽減のため）
+  // --------------------------------------------------------------------------
+  "limits": {
+    // [JA] OBS画面上に同時に表示できる流星の最大数。超過分は描画をスキップします。
+    // [EN] Maximum number of stars rendered simultaneously on the OBS overlay.
+    "maxConcurrentStars": 20,
+
+    // [JA] 1秒間に発射できる流星の最大本数（連打対策）。0以下で無制限。
+    // [EN] Maximum stars allowed to launch per second (burst protection). <= 0 disables this limit.
+    "maxStarsPerSecond": 6,
+
+    // [JA] 流星を発射する最小間隔（ミリ秒）。短時間に重なりすぎるのを防ぎます。
+    // [EN] Minimum interval between launches in milliseconds to avoid overlapping bursts.
+    "minIntervalMs": 80,
+
+    // [JA] 1イベントで複数本発射するとき、1本ずつずらして流す間隔（ミリ秒）。
+    // [EN] Stagger delay in milliseconds when launching multiple stars from a single event.
+    "burstStaggerMs": 120
+  },
+
+  // --------------------------------------------------------------------------
+  // 4. Shooting Star Shapes (Types & Random Weights)
+  // 流星の種類・マーク設定（将来のランダム拡張用枠組み）
+  // --------------------------------------------------------------------------
+  "shapes": {
+    // [JA] 有効 (enabled: true) かつ weight > 0 の項目から、weight の比率でランダムに選ばれます。
+    //      初期状態では星マーク ("star") のみが有効です。
+    //      将来ハートや雪も混ぜたい場合は、それぞれの enabled を true にし、weight を設定してください。
+    //      例: star(60), heart(25), snow(15)
+    // [EN] Randomly chosen among entries where enabled is true and weight > 0, weighted by "weight".
+    //      By default only "star" is enabled.
+    //      To mix hearts or snowflakes later, set enabled: true and give them a positive weight.
+    //      Example: star(60), heart(25), snow(15)
+    "items": [
+      {
+        "type": "star",
+        "enabled": true,
+        "weight": 100,
+        // [JA] 単色フォールバック用の先端色・尾の色（palette が空のときに使用）
+        // [EN] Fallback single colors (used when palette is empty)
+        "color": "#ffd93d",
+        "tailColor": "#ff9f1c",
+        // [JA] カラフルな配色パレット。ここから1本ごとにランダムに選ばれます。
+        //      color=中心の明るい色, accentColor=外側の鮮やかな色, strokeColor=縁取り色, tailColor=尾の色
+        //      単色にしたい場合は配列を1色だけにするか空配列 [] にしてください。
+        // [EN] Colorful palette picked randomly per star (color=inner, accentColor=outer, strokeColor=outline, tailColor=tail).
+        "palette": [
+          { "color": "#fff59d", "accentColor": "#ffb703", "strokeColor": "#e07a00", "tailColor": "#ffd166" },
+          { "color": "#ffd6ec", "accentColor": "#ff4d94", "strokeColor": "#c91866", "tailColor": "#ff7ab6" },
+          { "color": "#c9f7ff", "accentColor": "#2ec4ff", "strokeColor": "#0077b6", "tailColor": "#6ee2ff" },
+          { "color": "#d8ffe0", "accentColor": "#2ee59d", "strokeColor": "#0b9b64", "tailColor": "#6ff7bd" },
+          { "color": "#efe0ff", "accentColor": "#a855f7", "strokeColor": "#6d28d9", "tailColor": "#c084fc" },
+          { "color": "#ffe4cc", "accentColor": "#ff7a3d", "strokeColor": "#c8460c", "tailColor": "#ffa166" }
+        ]
+      },
+      {
+        // [JA] 将来拡張用: ハートマーク（使うときは enabled: true, weight: 20 等に変更）
+        // [EN] Future extension: Heart mark (set enabled: true and weight > 0 to activate)
+        "type": "heart",
+        "enabled": false,
+        "weight": 0,
+        "color": "#ffd6ec",
+        "tailColor": "#ff6fa5",
+        "palette": [
+          { "color": "#ffd6ec", "accentColor": "#ff4d8d", "strokeColor": "#c9185b", "tailColor": "#ff7aa8" },
+          { "color": "#ffe0e0", "accentColor": "#ff4d4d", "strokeColor": "#c41c1c", "tailColor": "#ff8080" },
+          { "color": "#f3dbff", "accentColor": "#c76bff", "strokeColor": "#8629cc", "tailColor": "#d994ff" }
+        ]
+      },
+      {
+        // [JA] 将来拡張用: 雪の結晶マーク（使うときは enabled: true, weight: 20 等に変更）
+        // [EN] Future extension: Snowflake mark (set enabled: true and weight > 0 to activate)
+        "type": "snow",
+        "enabled": false,
+        "weight": 0,
+        "color": "#e8f8ff",
+        "tailColor": "#9ad8ff",
+        "palette": [
+          { "color": "#ffffff", "accentColor": "#8be4ff", "strokeColor": "#2b95d6", "tailColor": "#9ad8ff" },
+          { "color": "#f3f0ff", "accentColor": "#b8c0ff", "strokeColor": "#5b6ee1", "tailColor": "#c4ccff" }
+        ]
+      }
+    ]
+  },
+
+  // --------------------------------------------------------------------------
+  // 5. Animation & Appearance
+  // 流星のアニメーション・見た目設定
+  // --------------------------------------------------------------------------
+  "animation": {
+    // [JA] 流星の進行角度（度）。0=右、90=下、180=左。
+    //      155度付近は「少し右上から左下へスーッと流れる」軌道になります。
+    // [EN] Travel angle in degrees. 0=right, 90=down, 180=left.
+    //      Around 155 deg moves gently from upper-right to lower-left.
+    "angleDeg": 155,
+
+    // [JA] 角度のランダムゆらぎ幅（±度）。毎回少しだけ角度が変わります。
+    // [EN] Random angle jitter (+/- degrees) for natural variation.
+    "angleJitterDeg": 5,
+
+    // [JA] 流れる速度（ピクセル/秒）の最小・最大値。
+    //      ゆっくり約3秒かけて画面内を横切る設定です。
+    // [EN] Speed range in pixels per second (tuned for a gentle ~3-second glide).
+    "speedPxPerSec": {
+      "min": 260,
+      "max": 380
+    },
+
+    // [JA] 流星の尾の長さ（ピクセル）の最小・最大値。
+    // [EN] Tail length range in pixels.
+    "lengthPx": {
+      "min": 180,
+      "max": 280
+    },
+
+    // [JA] 先端マークの大きさ（ピクセル）の最小・最大値（絵文字のように見やすい大きめサイズ）。
+    // [EN] Head shape size range in pixels (larger emoji-like presence).
+    "sizePx": {
+      "min": 30,
+      "max": 44
+    },
+
+    // [JA] 出現して消えるまでの表示時間（ミリ秒）の最小・最大値（約3秒）。
+    // [EN] Lifetime duration range in milliseconds (~3 seconds).
+    "durationMs": {
+      "min": 2700,
+      "max": 3400
+    },
+
+    // [JA] 流星が出現する画面エリア（0.0〜1.0の比率）。
+    //      デフォルトは画面の右側〜上部エリアから出現し、左下へゆったり抜けます。
+    // [EN] Spawn area as screen ratios (0.0 to 1.0).
+    //      Default spawns in the upper-right region and glides gently toward lower-left.
+    "spawnArea": {
+      "xMinRatio": 0.45,
+      "xMaxRatio": 0.96,
+      "yMinRatio": 0.06,
+      "yMaxRatio": 0.40
+    },
+
+    // [JA] 尾の太さ（ピクセル）
+    // [EN] Tail stroke width in pixels
+    "tailWidthPx": 4,
+
+    // [JA] 発光ぼかし（Canvas shadowBlur）。0にすると発光なしになります。
+    // [EN] Glow blur radius (Canvas shadowBlur). Set to 0 to disable glow.
+    "glowBlur": 14,
+
+    // [JA] 最大不透明度 (0.0〜1.0)
+    // [EN] Peak opacity (0.0 to 1.0)
+    "opacity": 0.95
+  },
+
+  // --------------------------------------------------------------------------
+  // 6. Debug & Logging
+  // デバッグ・ログ設定
+  // --------------------------------------------------------------------------
+  "debug": {
+    // [JA] わんコメから届いた生イベントをコンソールおよびコントロール画面に記録するか。
+    //      YouTubeリアクションやニコ生エモーションのデータ形式を確認するのに便利です。
+    // [EN] Record incoming raw events for the console and control dashboard log viewer.
+    "logEvents": true,
+
+    // [JA] コントロール画面で保持する最新イベントログの最大件数。
+    // [EN] Maximum number of recent log entries kept in memory for the control dashboard.
+    "maxLogEntries": 100
+  }
+}
