@@ -77,14 +77,16 @@
       "maxStarsPerEvent": 3
     },
 
-    // [JA] 通常コメント内の特定マーク・キーワードによる発火（デフォルトは無効）
-    //      ※他サービスからの❤コメントなどにも反応させたい場合は enabled を true にしてください。
-    // [EN] Trigger from normal chat comments containing specific symbols/keywords (disabled by default).
-    //      Set enabled to true if you want comments like "❤" to also launch stars.
+    // [JA] 通常コメント内の特定マーク・キーワードによる発火（デフォルトは有効）
+    //      YouTube・ニコニコ生放送・X Live・Instagram Live など全サービスのコメントに反応します。
+    //      ※コメント発火を止めたい場合は enabled を false にしてください。
+    // [EN] Trigger from normal chat comments containing specific symbols/keywords (enabled by default).
+    //      Works across YouTube, Niconico Live, X Live, Instagram Live, and other services.
+    //      Set enabled to false if you only want reaction events to launch stars.
     "comments": {
       // [JA] コメントからの発火を有効にするか (true: 有効 / false: 無効)
       // [EN] Enable comment triggers (true: enabled / false: disabled)
-      "enabled": false,
+      "enabled": true,
 
       // [JA] 反応を許可するサービス名。空配列 [] なら全サービス対象。
       // [EN] Whitelist of service names for comments. Empty array [] means all services.
@@ -94,21 +96,36 @@
       // [EN] Blacklist of service names for comments.
       "denyServices": [],
 
-      // [JA] true: コメント全体が keywords のいずれかと完全一致した時だけ反応
+      // [JA] true: コメント全体が keywords のみで構成されているときだけ反応
       //      false: コメントの一部に keywords が含まれていれば反応
-      // [EN] true: trigger only when the trimmed comment exactly matches one of keywords
+      // [EN] true: trigger only when the trimmed comment consists exclusively of keywords
       //      false: trigger when the comment contains any of keywords
       "exactMatchOnly": false,
+
+      // [JA] コメント内に含まれるマーク・キーワードの個数だけ複数本流すか
+      //      true: 「★★★」なら3本流す（maxStarsPerComment で上限キャップ）
+      //      false: いくつ含まれていても1コメントにつき1本だけ流す
+      // [EN] If true, launches one star per matched symbol/keyword in the comment (capped by maxStarsPerComment).
+      //      If false, always launches 1 star per matching comment.
+      "countMatches": true,
+
+      // [JA] 1回のコメントで発射する流星の最大本数（連打・大量記号対策の上限）
+      // [EN] Maximum number of stars launched from a single comment.
+      "maxStarsPerComment": 10,
 
       // [JA] 反応させる記号・絵文字・キーワード一覧
       // [EN] Symbols, emojis, or keywords that trigger a shooting star
       "keywords": [
+        "★",
+        "☆",
+        "⭐",
+        "🌟",
         "❤",
         "❤️",
+        "♥",
+        "♡",
         "💖",
-        "💗",
-        "🌟",
-        "⭐"
+        "💗"
       ]
     },
 
@@ -140,7 +157,7 @@
 
     // [JA] 1秒間に発射できる流星の最大本数（連打対策）。0以下で無制限。
     // [EN] Maximum stars allowed to launch per second (burst protection). <= 0 disables this limit.
-    "maxStarsPerSecond": 6,
+    "maxStarsPerSecond": 10,
 
     // [JA] 流星を発射する最小間隔（ミリ秒）。短時間に重なりすぎるのを防ぎます。
     // [EN] Minimum interval between launches in milliseconds to avoid overlapping bursts.

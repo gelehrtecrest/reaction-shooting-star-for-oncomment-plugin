@@ -137,6 +137,8 @@ function extractComments(payload) {
       items = payload.comments;
     } else if (Array.isArray(payload.data)) {
       items = payload.data;
+    } else if (payload.data && typeof payload.data === 'object' && Array.isArray(payload.data.comments)) {
+      items = payload.data.comments;
     } else if (payload.comment !== undefined || payload.text !== undefined || payload.data) {
       items = [payload];
     }
@@ -155,8 +157,11 @@ function extractComments(payload) {
             : item.text !== undefined
               ? item.text
               : '';
-      // Strip HTML tags (OneComme comment text can contain <img> tags for custom emojis)
-      const text = String(rawText).replace(/<[^>]*>/g, '').trim();
+      // Preserve alt text from <img> emoji tags (e.g. YouTube/OneComme emoji images) before stripping HTML tags
+      const text = String(rawText)
+        .replace(/<img\b[^>]*\balt=(["'])(.*?)\1[^>]*>/gi, '$2')
+        .replace(/<[^>]*>/g, '')
+        .trim();
       const name = String(data.name || item.name || '').trim();
 
       return {
@@ -214,14 +219,48 @@ function evaluateComment(comment, config) {
     return { matched: false, count: 0, reason: 'empty text or keywords' };
   }
 
-  for (const kw of cm.keywords) {
-    if (!kw) continue;
-    if (cm.exactMatchOnly ? text === kw : text.includes(kw)) {
-      return { matched: true, count: 1, matchedKeyword: kw };
+  // Sort keywords by descending length (greedy longest-match) to avoid double-counting e.g. "❤️" and "❤"
+  const sortedKeywords = Array.from(new Set(cm.keywords.filter((kw) => Boolean(kw)))).sort(
+    (a, b) => b.length - a.length
+  );
+
+  const matchedKeywords = [];
+  let hasUnmatchedChars = false;
+  let i = 0;
+
+  while (i < text.length) {
+    let matchedKw = null;
+    for (const kw of sortedKeywords) {
+      if (text.startsWith(kw, i)) {
+        matchedKw = kw;
+        break;
+      }
+    }
+
+    if (matchedKw) {
+      matchedKeywords.push(matchedKw);
+      i += matchedKw.length;
+    } else {
+      if (!/\s/.test(text[i])) {
+        hasUnmatchedChars = true;
+      }
+      i += 1;
     }
   }
 
-  return { matched: false, count: 0, reason: 'no keyword match' };
+  if (matchedKeywords.length === 0) {
+    return { matched: false, count: 0, reason: 'no keyword match' };
+  }
+
+  if (cm.exactMatchOnly && hasUnmatchedChars) {
+    return { matched: false, count: 0, reason: 'not exact match' };
+  }
+
+  const maxPerComment = Math.max(1, Number(cm.maxStarsPerComment) || 10);
+  const count = cm.countMatches ? Math.min(matchedKeywords.length, maxPerComment) : 1;
+  const uniqueSummary = Array.from(new Set(matchedKeywords)).join(', ');
+
+  return { matched: true, count, matchedKeyword: uniqueSummary };
 }
 
 /**

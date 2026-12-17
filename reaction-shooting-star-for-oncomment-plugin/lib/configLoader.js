@@ -22,11 +22,13 @@ const DEFAULT_CONFIG = {
       maxStarsPerEvent: 3,
     },
     comments: {
-      enabled: false,
+      enabled: true,
       allowServices: [],
       denyServices: [],
       exactMatchOnly: false,
-      keywords: ['❤', '❤️', '💖', '💗', '🌟', '⭐'],
+      countMatches: true,
+      maxStarsPerComment: 10,
+      keywords: ['★', '☆', '⭐', '🌟', '❤', '❤️', '♥', '♡', '💖', '💗'],
     },
     externalApi: {
       enabled: true,
@@ -35,7 +37,7 @@ const DEFAULT_CONFIG = {
   },
   limits: {
     maxConcurrentStars: 20,
-    maxStarsPerSecond: 6,
+    maxStarsPerSecond: 10,
     minIntervalMs: 80,
     burstStaggerMs: 120,
   },
@@ -327,6 +329,8 @@ function normalizeConfig(rawConfig) {
   cm.allowServices = normalizeStringArray(cm.allowServices);
   cm.denyServices = normalizeStringArray(cm.denyServices);
   cm.exactMatchOnly = Boolean(cm.exactMatchOnly);
+  cm.countMatches = cm.countMatches !== undefined ? Boolean(cm.countMatches) : true;
+  cm.maxStarsPerComment = Math.round(clampNumber(cm.maxStarsPerComment, 10, 1, 50));
   cm.keywords = normalizeStringArray(cm.keywords);
 
   const ext = merged.triggers.externalApi;
@@ -335,7 +339,7 @@ function normalizeConfig(rawConfig) {
 
   const lim = merged.limits;
   lim.maxConcurrentStars = Math.round(clampNumber(lim.maxConcurrentStars, 20, 1, 200));
-  lim.maxStarsPerSecond = Math.round(clampNumber(lim.maxStarsPerSecond, 6, 0, 100));
+  lim.maxStarsPerSecond = Math.round(clampNumber(lim.maxStarsPerSecond, 10, 0, 100));
   lim.minIntervalMs = Math.round(clampNumber(lim.minIntervalMs, 80, 0, 10000));
   lim.burstStaggerMs = Math.round(clampNumber(lim.burstStaggerMs, 120, 0, 2000));
 

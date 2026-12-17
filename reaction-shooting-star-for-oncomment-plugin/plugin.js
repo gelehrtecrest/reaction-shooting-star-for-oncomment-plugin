@@ -16,8 +16,10 @@ const {
 } = require('./lib/triggerMatcher');
 
 const PLUGIN_UID = 'com.reaction-shooting-star.plugin';
-const PLUGIN_NAME = 'Reaction Shooting Star';
+const PLUGIN_NAME = 'リアクション流星プラグイン for わんコメ';
 const PLUGIN_VERSION = '0.1.0';
+const PLUGIN_AUTHOR = 'ゲレの工房';
+const PLUGIN_URL = 'https://github.com/gelehrtecrest/reaction-shooting-star-for-oncomment-plugin';
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -183,6 +185,8 @@ function getStatusSnapshot() {
       name: PLUGIN_NAME,
       uid: PLUGIN_UID,
       version: PLUGIN_VERSION,
+      author: PLUGIN_AUTHOR,
+      url: PLUGIN_URL,
     },
     server: {
       host,
@@ -557,7 +561,8 @@ const plugin = {
   name: PLUGIN_NAME,
   uid: PLUGIN_UID,
   version: PLUGIN_VERSION,
-  author: 'Custom Plugin',
+  author: PLUGIN_AUTHOR,
+  url: PLUGIN_URL,
   permissions: ['reactions', 'comments'],
 
   init(context) {
