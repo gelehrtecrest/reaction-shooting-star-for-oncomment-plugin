@@ -240,6 +240,7 @@
       <div class="row">
         <button id="btn-test-one" class="primary">★ 流星を1本テスト発射</button>
         <button id="btn-test-three">★★★ 3本テスト発射</button>
+        <button id="btn-test-onecomme-rx">わんコメAPI経由リアクションテスト</button>
         <button id="btn-reload-config">config.json を再読込</button>
       </div>
       <div id="toast" class="note"></div>
@@ -264,8 +265,13 @@
           <div class="stat-label">config.json 状態</div>
           <div id="stat-config-status" class="stat-value">-</div>
         </div>
+        <div class="stat">
+          <div class="stat-label">OneSDK リアクション接続</div>
+          <div id="stat-onesdk-status" class="stat-value">-</div>
+        </div>
       </div>
       <div id="config-path-line" class="note"></div>
+      <div id="onesdk-detail-line" class="note"></div>
     </section>
 
     <section class="card">
@@ -288,6 +294,7 @@
     </section>
   </div>
 
+  <script src="/onesdk-bridge.js"></script>
   <script>
     (function () {
       'use strict';
@@ -298,9 +305,29 @@
       const statLaunchedEl = document.getElementById('stat-launched');
       const statLimitedEl = document.getElementById('stat-limited');
       const statConfigEl = document.getElementById('stat-config-status');
+      const statOneSdkEl = document.getElementById('stat-onesdk-status');
       const configPathLineEl = document.getElementById('config-path-line');
+      const oneSdkDetailLineEl = document.getElementById('onesdk-detail-line');
       const configJsonEl = document.getElementById('config-json');
       const logListEl = document.getElementById('log-list');
+
+      function updateOneSdkStatusView(info) {
+        const status = (info && info.status) || 'idle';
+        const detail = (info && info.detail) || '';
+        const isOk = status === 'connected';
+        const labelMap = {
+          idle: '待機中',
+          loading: '読込中',
+          connecting: '接続中',
+          connected: '接続済',
+          waiting: '再試行中',
+          offline: '未接続',
+          disabled: '無効',
+          error: 'エラー',
+        };
+        statOneSdkEl.innerHTML = `<span class="badge ${isOk ? 'ok' : 'warn'}">${escapeHtml(labelMap[status] || status)}</span>`;
+        oneSdkDetailLineEl.textContent = detail ? `OneSDK ブリッジ: ${detail}` : '';
+      }
 
       function showToast(message, isWarn) {
         toastEl.textContent = message;
@@ -339,10 +366,27 @@
         }
       }
 
+      let currentOneCommeTarget = { host: 'localhost', port: 11180 };
+
       async function refreshConfig() {
         try {
           const data = await fetchJson('/api/config');
           configJsonEl.textContent = JSON.stringify(data.config, null, 2);
+          if (data.config && data.config.server) {
+            currentOneCommeTarget = {
+              host: data.config.server.onecommeHost || 'localhost',
+              port: data.config.server.onecommePort || 11180,
+            };
+          }
+          if (window.OneSDKReactionBridge && data.config && data.config.server) {
+            window.OneSDKReactionBridge.start({
+              role: 'control',
+              enabled: data.config.server.useOneSdkBridge !== false,
+              host: data.config.server.onecommeHost,
+              port: data.config.server.onecommePort,
+              onStatusChange: updateOneSdkStatusView,
+            });
+          }
         } catch (err) {
           configJsonEl.textContent = `読み込み失敗: ${err.message}`;
         }
@@ -408,6 +452,31 @@
         showToast(res.ok ? `流星を3本発射しました (接続OBS: ${res.clients})` : `発射失敗: ${res.error}`, !res.ok);
         refreshStatus();
         refreshLogs();
+      });
+
+      document.getElementById('btn-test-onecomme-rx').addEventListener('click', async () => {
+        const url = `http://${currentOneCommeTarget.host}:${currentOneCommeTarget.port}/api/reactions`;
+        try {
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              reactions: [{ key: '♥', value: 1 }],
+              effect: true,
+            }),
+          });
+          if (res.ok) {
+            showToast(`わんコメ ${url} へテストリアクションを送信しました。ログを確認してください。`);
+          } else {
+            showToast(`わんコメ API エラー: HTTP ${res.status}`, true);
+          }
+        } catch (err) {
+          showToast(`わんコメ API 送信失敗 (${url}): ${err.message}`, true);
+        }
+        setTimeout(() => {
+          refreshStatus();
+          refreshLogs();
+        }, 400);
       });
 
       document.getElementById('btn-reload-config').addEventListener('click', async () => {

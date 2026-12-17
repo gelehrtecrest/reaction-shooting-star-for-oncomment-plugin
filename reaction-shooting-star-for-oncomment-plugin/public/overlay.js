@@ -387,6 +387,14 @@
         const nextConfig = JSON.parse(event.data);
         if (nextConfig && typeof nextConfig === 'object') {
           overlayConfig = nextConfig;
+          if (window.OneSDKReactionBridge && nextConfig.onecomme) {
+            window.OneSDKReactionBridge.start({
+              role: 'overlay',
+              enabled: nextConfig.onecomme.useOneSdkBridge !== false,
+              host: nextConfig.onecomme.host,
+              port: nextConfig.onecomme.port,
+            });
+          }
         }
       } catch (err) {
         console.warn('[ShootingStar Overlay] Failed to parse config event:', err);

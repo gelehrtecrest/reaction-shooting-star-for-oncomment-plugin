@@ -10,6 +10,9 @@ const DEFAULT_CONFIG = {
   server: {
     host: '127.0.0.1',
     port: 18391,
+    onecommeHost: 'localhost',
+    onecommePort: 11180,
+    useOneSdkBridge: true,
   },
   triggers: {
     reactions: {
@@ -102,6 +105,7 @@ const DEFAULT_CONFIG = {
   },
   debug: {
     logEvents: true,
+    logUnmatchedComments: false,
     maxLogEntries: 100,
   },
 };
@@ -314,6 +318,15 @@ function normalizeConfig(rawConfig) {
     ? merged.server.host.trim()
     : DEFAULT_CONFIG.server.host;
   merged.server.port = Math.round(clampNumber(merged.server.port, DEFAULT_CONFIG.server.port, 1024, 65535));
+  merged.server.onecommeHost =
+    typeof merged.server.onecommeHost === 'string' && merged.server.onecommeHost.trim()
+      ? merged.server.onecommeHost.trim()
+      : DEFAULT_CONFIG.server.onecommeHost;
+  merged.server.onecommePort = Math.round(
+    clampNumber(merged.server.onecommePort, DEFAULT_CONFIG.server.onecommePort, 1024, 65535)
+  );
+  merged.server.useOneSdkBridge =
+    merged.server.useOneSdkBridge !== undefined ? Boolean(merged.server.useOneSdkBridge) : true;
 
   const rx = merged.triggers.reactions;
   rx.enabled = Boolean(rx.enabled);
@@ -401,6 +414,7 @@ function normalizeConfig(rawConfig) {
   anim.opacity = clampNumber(anim.opacity, 0.95, 0.05, 1);
 
   merged.debug.logEvents = Boolean(merged.debug.logEvents);
+  merged.debug.logUnmatchedComments = Boolean(merged.debug.logUnmatchedComments);
   merged.debug.maxLogEntries = Math.round(clampNumber(merged.debug.maxLogEntries, 100, 10, 1000));
 
   return merged;

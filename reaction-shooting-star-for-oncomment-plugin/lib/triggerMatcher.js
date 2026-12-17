@@ -58,10 +58,21 @@ function matchesList(value, allowList, denyList) {
  */
 function extractReactions(payload) {
   let items = [];
+  let parentService = '';
 
   if (Array.isArray(payload)) {
     items = payload;
+  } else if (typeof payload === 'string' && payload.trim()) {
+    items = [{ key: payload.trim(), value: 1 }];
   } else if (payload && typeof payload === 'object') {
+    parentService = String(
+      payload.service ||
+        (payload.data && typeof payload.data === 'object' ? payload.data.service : '') ||
+        payload.platform ||
+        payload.source ||
+        ''
+    ).trim();
+
     if (Array.isArray(payload.reactions)) {
       items = payload.reactions;
     } else if (Array.isArray(payload.data)) {
@@ -72,21 +83,35 @@ function extractReactions(payload) {
       payload.key !== undefined ||
       payload.value !== undefined ||
       payload.emoji !== undefined ||
-      payload.type !== undefined
+      payload.type !== undefined ||
+      payload.id !== undefined ||
+      payload.name !== undefined ||
+      payload.image !== undefined ||
+      payload.url !== undefined
     ) {
       items = [payload];
     }
   }
 
   return items
-    .filter((item) => item && typeof item === 'object')
+    .filter((item) => (item && typeof item === 'object') || (typeof item === 'string' && item.trim()))
     .map((item) => {
+      if (typeof item === 'string') {
+        return {
+          service: parentService,
+          key: item.trim(),
+          value: 1,
+          raw: item,
+        };
+      }
+
       const data = item.data && typeof item.data === 'object' ? item.data : {};
       const service = String(
         item.service ||
           data.service ||
           item.platform ||
           item.source ||
+          parentService ||
           ''
       ).trim();
 
@@ -98,6 +123,11 @@ function extractReactions(payload) {
           item.name ||
           data.name ||
           item.label ||
+          item.alt ||
+          item.id ||
+          data.id ||
+          item.image ||
+          item.url ||
           ''
       ).trim();
 
@@ -119,6 +149,19 @@ function extractReactions(payload) {
         value,
         raw: item,
       };
+    });
+}
+
+function decodeBasicHtmlEntities(text) {
+  return String(text)
+    .replace(/&hearts;/gi, '♥')
+    .replace(/&#x([0-9a-f]+);/gi, (_, hex) => {
+      const cp = parseInt(hex, 16);
+      return Number.isFinite(cp) ? String.fromCodePoint(cp) : _;
+    })
+    .replace(/&#(\d+);/g, (_, dec) => {
+      const cp = parseInt(dec, 10);
+      return Number.isFinite(cp) ? String.fromCodePoint(cp) : _;
     });
 }
 
@@ -158,15 +201,18 @@ function extractComments(payload) {
               ? item.text
               : '';
       // Preserve alt text from <img> emoji tags (e.g. YouTube/OneComme emoji images) before stripping HTML tags
-      const text = String(rawText)
-        .replace(/<img\b[^>]*\balt=(["'])(.*?)\1[^>]*>/gi, '$2')
-        .replace(/<[^>]*>/g, '')
-        .trim();
+      const rawTextStr = String(rawText);
+      const text = decodeBasicHtmlEntities(
+        rawTextStr
+          .replace(/<img\b[^>]*\balt=(["'])(.*?)\1[^>]*>/gi, '$2')
+          .replace(/<[^>]*>/g, '')
+      ).trim();
       const name = String(data.name || item.name || '').trim();
 
       return {
         service,
         text,
+        rawText: rawTextStr,
         name,
         raw: item,
       };

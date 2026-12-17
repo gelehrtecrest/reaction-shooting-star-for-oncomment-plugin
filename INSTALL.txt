@@ -265,18 +265,20 @@ Git で管理している方、コードや設定を編集しながら試した�
   2. 「3. 稼働ステータス」で以下を確認します。
        - 接続中のオーバーレイ数 : 1 以上（OBS が接続されていれば 1 以上になります）
        - config.json 状態       : OK
+       - OneSDK リアクション接続: 接続済（わんコメ起動中）
   3. 「★ 流星を1本テスト発射」または「★★★ 3本テスト発射」を押します。
   4. OBS 上に星がゆっくり流れれば、オーバーレイ描画とサーバー接続は正常です。
 
 [確認 2] わんコメのリアクション受信を配信外で擬似テストする
-  わんコメを起動し、本プラグインを有効化した状態で次のコマンドを実行すると、
+  control.html にある「わんコメAPI経由リアクションテスト」ボタンを押すか、
+  わんコメを起動して本プラグインを有効化した状態で次のコマンドを実行すると、
   わんコメ標準のリアクション API 経由でプラグインが反応するか確認できます。
 
   [Windows (PowerShell)]
-    Invoke-RestMethod -Uri "http://localhost:11180/api/reactions" -Method Post -ContentType "application/json" -Body '{"key":"heart","value":1,"effect":false}'
+    Invoke-RestMethod -Uri "http://localhost:11180/api/reactions" -Method Post -ContentType "application/json" -Body '{"reactions":[{"key":"heart","value":1}],"effect":true}'
 
   [macOS / curl が使える環境]
-    curl -X POST "http://localhost:11180/api/reactions" -H "Content-Type: application/json" -d '{"key":"heart","value":1,"effect":false}'
+    curl -X POST "http://localhost:11180/api/reactions" -H "Content-Type: application/json" -d '{"reactions":[{"key":"heart","value":1}],"effect":true}'
 
   → OBS に流星が流れ、control.html の「5. 受信イベントログ（最新）」に
     `reactions` ログが表示されれば、わんコメとの連携も正常です！
@@ -288,6 +290,13 @@ Git で管理している方、コードや設定を編集しながら試した�
        （`★★★` や `★☆♥` のように複数並んだ場合は、その個数分・1コメント最大 10 本まで流れます）
   - どのサービスからどんなデータが届いているかは control.html の
     「5. 受信イベントログ（最新）」で確認できます。
+
+  ★ニコニコ生放送のエモーション（♥・★ 等）で流星を飛ばす場合の設定：
+    1. わんコメでニコニコアカウントにログインしておく（v9.1以降は公式API取得のため必須）
+    2. わんコメの「設定」→「サイト別」→「ニコニコ生放送」→取得コマンド一覧の
+       「エモーション」で、以下を設定して枠を再接続する：
+         - 取得チェック : ON
+         - 通知表示     : OFF（ON のままだとアプリ内通知ポップのみで完結し外部へ流れません）
 
 ================================================================================
 5. 設定変更（config.json）と再読み込み
@@ -390,8 +399,20 @@ Q4. テスト発射では流れるのに、配信中のリアクションで流�
           `triggers.comments.enabled` が `true` になっているか、また使いたい記号が
           `triggers.comments.keywords` に含まれているか確認してください
 
-Q5. config.json を編集したら「Fallback」と表示された
-  A5. `config.json` の書き方に文法ミス（カンマの過不足や引用符の閉じ忘れ等）が
+Q5. ニコニコ生放送のエモーションボタン（♥・★ 等）で流星が飛ばない（通常コメントの ★・♥ は飛ぶ）
+  A5. わんコメ側の設定を以下にして、配信枠を再接続してください。
+      1. わんコメでニコニコアカウントにログイン済みか確認する（v9.1以降は【要ログイン】）
+      2. わんコメの「設定」→「サイト別」→「ニコニコ生放送」→取得コマンド一覧の
+         「エモーション」行を確認する：
+           - 取得チェック : ON
+           - 通知表示     : OFF
+         ※「通知表示」が ON になっていると、わんコメのアプリ内通知ポップのみで処理され、
+           OneSDK やプラグイン側へエモーションが配信されません。
+      3. control.html の「OneSDK リアクション接続」が「接続済」になっているか確認する
+         （OBS のブラウザソースはキャッシュ更新してください）。
+
+Q6. config.json を編集したら「Fallback」と表示された
+  A6. `config.json` の書き方に文法ミス（カンマの過不足や引用符の閉じ忘れ等）が
       ある状態です。安全のため初期設定で動作し続けます。
       control.html の「3. 稼働ステータス」下に表示されるエラーメッセージを確認し、
       `config.json` を修正してから「config.json を再読込」を押してください。

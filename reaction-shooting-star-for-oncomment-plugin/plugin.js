@@ -17,7 +17,7 @@ const {
 
 const PLUGIN_UID = 'com.reaction-shooting-star.plugin';
 const PLUGIN_NAME = 'リアクション流星プラグイン for わんコメ';
-const PLUGIN_VERSION = '0.1.0';
+const PLUGIN_VERSION = '0.2.0';
 const PLUGIN_AUTHOR = 'ゲレの工房';
 const PLUGIN_URL = 'https://github.com/gelehrtecrest/reaction-shooting-star-for-oncomment-plugin';
 
@@ -43,11 +43,13 @@ const state = {
   heartbeatTimer: null,
   pendingTimers: new Set(),
   rateLimiter: new RateLimiter(),
+  recentReactionSignatures: [],
   logs: [],
   stats: {
     launchedStars: 0,
     rateLimitedStars: 0,
     receivedEvents: 0,
+    oneSdkBridgedEvents: 0,
     startedAt: null,
   },
 };
@@ -78,6 +80,11 @@ function getOverlayPayloadConfig() {
     },
     animation: state.config.animation,
     shapes: state.config.shapes,
+    onecomme: {
+      host: state.config.server.onecommeHost,
+      port: state.config.server.onecommePort,
+      useOneSdkBridge: state.config.server.useOneSdkBridge,
+    },
   };
 }
 
@@ -343,6 +350,10 @@ async function handleHttpRequest(req, res) {
       serveStaticFile(res, 'overlay.js');
       return;
     }
+    if (pathname === '/onesdk-bridge.js') {
+      serveStaticFile(res, 'onesdk-bridge.js');
+      return;
+    }
     if (pathname === '/events') {
       res.writeHead(200, {
         'Content-Type': 'text/event-stream; charset=utf-8',
@@ -394,6 +405,22 @@ async function handleHttpRequest(req, res) {
     if (pathname === '/api/trigger') {
       const result = handleExternalTrigger(body, { isTest: Boolean(body && body.test) });
       sendJson(res, result.code, result.response);
+      return;
+    }
+
+    if (pathname === '/api/onecomme-reactions') {
+      const clientId = String((body && body.clientId) || 'anon').slice(0, 64);
+      const payload = body && body.payload !== undefined ? body.payload : body;
+      const result = handleSubscribedReactions(payload, { via: `onesdk:${clientId}` });
+      if (!result.duplicate) {
+        state.stats.oneSdkBridgedEvents += 1;
+      }
+      sendJson(res, 200, {
+        ok: true,
+        duplicate: result.duplicate,
+        launched: result.launched,
+        items: result.items,
+      });
       return;
     }
 
@@ -502,26 +529,55 @@ function stopLocalServer() {
   }
 }
 
-function handleSubscribedReactions(payload) {
+function isDuplicateReactionFromAnotherSource(items, via, now = Date.now()) {
+  const windowMs = 300;
+  state.recentReactionSignatures = state.recentReactionSignatures.filter(
+    (entry) => now - entry.time <= windowMs
+  );
+
+  const signature = items
+    .map((item) => `${item.service}|${item.key}|${item.value}`)
+    .sort()
+    .join(';');
+
+  const isDuplicate = state.recentReactionSignatures.some(
+    (entry) => entry.signature === signature && entry.via !== via
+  );
+
+  if (!isDuplicate) {
+    state.recentReactionSignatures.push({ signature, via, time: now });
+  }
+  return isDuplicate;
+}
+
+function handleSubscribedReactions(payload, { via = 'plugin-subscribe' } = {}) {
   const items = extractReactions(payload);
-  state.stats.receivedEvents += 1;
 
   if (items.length === 0) {
-    addLog('reactions', 'Received reactions payload (no parsable items)', payload);
-    return;
+    state.stats.receivedEvents += 1;
+    addLog('reactions', `Received reactions payload via ${via} (no parsable items)`, payload);
+    return { duplicate: false, items: 0, launched: 0 };
   }
+
+  if (isDuplicateReactionFromAnotherSource(items, via)) {
+    return { duplicate: true, items: items.length, launched: 0 };
+  }
+
+  state.stats.receivedEvents += 1;
+  let totalScheduled = 0;
 
   for (const item of items) {
     const decision = evaluateReaction(item, state.config);
     addLog(
       'reactions',
-      `service="${item.service || '-'}" key="${item.key || '-'}" value=${item.value} -> ${
+      `[${via}] service="${item.service || '-'}" key="${item.key || '-'}" value=${item.value} -> ${
         decision.matched ? `launch ${decision.count}` : `ignored (${decision.reason})`
       }`,
       item.raw
     );
 
     if (decision.matched && decision.count > 0) {
+      totalScheduled += decision.count;
       scheduleStars({
         count: decision.count,
         source: 'reaction',
@@ -530,6 +586,8 @@ function handleSubscribedReactions(payload) {
       });
     }
   }
+
+  return { duplicate: false, items: items.length, launched: totalScheduled };
 }
 
 function handleSubscribedComments(payload) {
@@ -553,6 +611,17 @@ function handleSubscribedComments(payload) {
         service: comment.service,
         key: decision.matchedKeyword || '',
       });
+    } else if (state.config.debug && state.config.debug.logUnmatchedComments) {
+      addLog(
+        'comments-debug',
+        `Unmatched comment from ${comment.service || '-'} (${decision.reason || 'no match'})`,
+        {
+          service: comment.service,
+          name: comment.name,
+          text: comment.text,
+          rawText: comment.rawText,
+        }
+      );
     }
   }
 }
@@ -571,9 +640,11 @@ const plugin = {
       launchedStars: 0,
       rateLimitedStars: 0,
       receivedEvents: 0,
+      oneSdkBridgedEvents: 0,
       startedAt: new Date().toISOString(),
     };
     state.rateLimiter.reset();
+    state.recentReactionSignatures = [];
     state.logs = [];
 
     reloadConfiguration('init');
@@ -585,17 +656,22 @@ const plugin = {
     stopLocalServer();
   },
 
-  subscribe(type, payload) {
+  subscribe(type, ...args) {
     if (!state.config) return;
 
+    const payload = args.length <= 1 ? args[0] : args;
+
     if (type === 'reactions' || type === 'reaction') {
-      handleSubscribedReactions(payload);
+      handleSubscribedReactions(payload, { via: 'plugin-subscribe' });
       return;
     }
 
     if (type === 'comments' || type === 'comment') {
       handleSubscribedComments(payload);
+      return;
     }
+
+    addLog('subscribe', `Received unhandled event type "${String(type)}"`, payload);
   },
 
   async request(req) {

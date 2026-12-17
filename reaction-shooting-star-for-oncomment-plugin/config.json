@@ -32,7 +32,18 @@
     //      変更した場合は、わんコメの再起動（またはプラグインのOFF→ON）が必要です。
     // [EN] Port number for the OBS browser source and control dashboard.
     //      Change this if another app uses the same port (requires plugin reload/restart).
-    "port": 18391
+    "port": 18391,
+
+    // [JA] わんコメ本体のホスト・ポート（OneSDK経由でのリアクション/ニコ生エモーション受信に使用）
+    // [EN] OneComme main server host/port (used by the OneSDK bridge for reactions/Niconico emotions)
+    "onecommeHost": "localhost",
+    "onecommePort": 11180,
+
+    // [JA] OBSオーバーレイ／コントロール画面からわんコメ公式 OneSDK 経由でも
+    //      リアクション・ニコ生エモーションを受信するか（プラグイン subscribe に届かない環境向けの自動ブリッジ）
+    // [EN] Subscribe to OneComme reactions/emotions via OneSDK from overlay/control pages
+    //      (automatically bridges reactions when plugin.subscribe does not receive them directly)
+    "useOneSdkBridge": true
   },
 
   // --------------------------------------------------------------------------
@@ -310,6 +321,10 @@
     //      YouTubeリアクションやニコ生エモーションのデータ形式を確認するのに便利です。
     // [EN] Record incoming raw events for the console and control dashboard log viewer.
     "logEvents": true,
+
+    // [JA] キーワードに一致しなかった通常コメントもログに記録するか（詳細調査用・通常は false）
+    // [EN] Also log non-matching chat comments for troubleshooting (usually false)
+    "logUnmatchedComments": false,
 
     // [JA] コントロール画面で保持する最新イベントログの最大件数。
     // [EN] Maximum number of recent log entries kept in memory for the control dashboard.

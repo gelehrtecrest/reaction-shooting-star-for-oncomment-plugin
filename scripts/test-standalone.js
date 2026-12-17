@@ -91,6 +91,28 @@ async function runSelfTest() {
   assert.strictEqual(evalYt.matched, true);
   assert.strictEqual(evalYt.count, loaded.config.triggers.reactions.maxStarsPerEvent);
 
+  // Additional OneComme reaction shapes (parent service inheritance, string items, image/url fallback)
+  const nicoRx = extractReactions({
+    service: 'niconama',
+    effect: true,
+    reactions: [{ key: '♥', value: 1 }, '★', { id: 'nico_star', count: 2 }],
+  });
+  assert.strictEqual(nicoRx.length, 3);
+  assert.strictEqual(nicoRx[0].service, 'niconama');
+  assert.strictEqual(nicoRx[0].key, '♥');
+  assert.strictEqual(nicoRx[1].service, 'niconama');
+  assert.strictEqual(nicoRx[1].key, '★');
+  assert.strictEqual(nicoRx[2].key, 'nico_star');
+  assert.strictEqual(nicoRx[2].value, 2);
+
+  // HTML entity decoding in comments (&hearts; / &#9733;)
+  const entityComments = extractComments([
+    { service: 'niconama', data: { comment: '&hearts;&#9733;', name: 'nico-entity' } },
+  ]);
+  const evalEntity = evaluateComment(entityComments[0], loaded.config);
+  assert.strictEqual(evalEntity.matched, true);
+  assert.strictEqual(evalEntity.count, 2);
+
   const cmList = extractComments({
     comments: [
       { service: 'youtube', data: { comment: '★最高！', name: 'yt-user' } },
@@ -205,6 +227,10 @@ async function runSelfTest() {
     assert.strictEqual(controlRes.statusCode, 200);
     assert(controlRes.body.includes('リアクション流星プラグイン for わんコメ'));
 
+    const bridgeJsRes = await httpRequest(port, 'GET', '/onesdk-bridge.js');
+    assert.strictEqual(bridgeJsRes.statusCode, 200);
+    assert(bridgeJsRes.body.includes('OneSDKReactionBridge'));
+
     // Connect an SSE client and verify it receives config + star events from both reactions and comments
     const sseReceived = await new Promise((resolve, reject) => {
       const received = { config: null, stars: [] };
@@ -261,6 +287,46 @@ async function runSelfTest() {
       assert.strictEqual(sseReceived.stars[idx].service, 'youtube');
       assert.strictEqual(sseReceived.stars[idx].key, '★');
     }
+
+    // Test OneSDK reaction bridge endpoint & cross-client deduplication
+    const bridgeRes1 = await httpRequest(port, 'POST', '/api/onecomme-reactions', {
+      clientId: 'overlay-a',
+      payload: { effect: true, reactions: [{ key: '♥', value: 1 }] },
+    });
+    assert.strictEqual(bridgeRes1.statusCode, 200);
+    const bridgeJson1 = JSON.parse(bridgeRes1.body);
+    assert.strictEqual(bridgeJson1.ok, true);
+    assert.strictEqual(bridgeJson1.duplicate, false);
+    assert.strictEqual(bridgeJson1.launched, 1);
+
+    // Same reaction forwarded simultaneously from another browser window should be deduplicated
+    const bridgeResDup = await httpRequest(port, 'POST', '/api/onecomme-reactions', {
+      clientId: 'control-b',
+      payload: { effect: true, reactions: [{ key: '♥', value: 1 }] },
+    });
+    assert.strictEqual(bridgeResDup.statusCode, 200);
+    const bridgeJsonDup = JSON.parse(bridgeResDup.body);
+    assert.strictEqual(bridgeJsonDup.duplicate, true);
+    assert.strictEqual(bridgeJsonDup.launched, 0);
+
+    // Same client rapid-fire tap should NOT be treated as a cross-client duplicate
+    const bridgeResRapid = await httpRequest(port, 'POST', '/api/onecomme-reactions', {
+      clientId: 'overlay-a',
+      payload: { effect: true, reactions: [{ key: '♥', value: 1 }] },
+    });
+    assert.strictEqual(bridgeResRapid.statusCode, 200);
+    const bridgeJsonRapid = JSON.parse(bridgeResRapid.body);
+    assert.strictEqual(bridgeJsonRapid.duplicate, false);
+    assert.strictEqual(bridgeJsonRapid.launched, 1);
+
+    // Unhandled subscribe event types should be logged for diagnostics
+    plugin.subscribe('notification', { sample: 'nico-emotion-debug' });
+    const logsRes = await httpRequest(port, 'GET', '/api/logs');
+    const logsJson = JSON.parse(logsRes.body);
+    assert(
+      logsJson.logs.some((entry) => entry.category === 'subscribe' && entry.summary.includes('notification')),
+      'Unhandled subscribe event type should be recorded in logs'
+    );
 
     // Test OneComme plugin.request() API
     const reqRes = await plugin.request({
